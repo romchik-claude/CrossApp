@@ -84,3 +84,9 @@ Microsoft.Extensions.DependencyInjection не використовується (
 - dotnet run --project src/Cli -- domain : лаба 4, доменна модель
 - dotnet run --project src/Cli -- env : лаба 2, інформація про середовище
 - dotnet run --project src/Cli -- data/sample.csv : лаба 3, імпорт
+
+## Додаткові завдання лаби 5
+
+- CachingOrderStore: декоратор, що кешує читання, записи скидають кеш. Запуск: --cache
+- Пошук за умовою: IOrderStore.Find(Func<Order, bool>), сервіс передає умову сховищу без кешу
+- StoreFactory (Cli): вибір сховища за аргументами, Program.cs не створює класи
