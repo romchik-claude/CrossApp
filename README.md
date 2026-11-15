@@ -61,3 +61,26 @@ Linux-x64 більший на ~2 МБ через відмінності у си�
 - dotnet run --project src/Cli -- env : лаба 2, інформація про середовище
 - dotnet run --project src/Cli -- data/sample.csv : лаба 3, імпорт (також sample.json і mixed.csv)
 
+
+## Сервісний шар (тиждень 5)
+
+Контракт сховища: IOrderStore (Core/Abstractions). Операції: List, GetById, Add, Update.
+Remove навмисно відсутній: замовлення скасовують, а не видаляють.
+
+Реалізації сховища (Core/Storage):
+- InMemoryOrderStore: словник у пам'яті, стартові дані з SampleData.Orders()
+- FileOrderStore: кеш у пам'яті, файл data/orders.json у каталозі збірки, запис після кожної зміни
+
+Сервіс: OrderService (Core/Services). Приймає IOrderStore через конструктор.
+Операції: CreateOrder, Register, AddLine, Confirm, All, Find.
+
+Composition root: Cli/Program.cs. Тут створюються конкретні класи.
+Microsoft.Extensions.DependencyInjection не використовується (з'явиться на тижні 10).
+
+## Режими запуску Cli
+
+- dotnet run --project src/Cli : лаба 5, сховище в пам'яті
+- dotnet run --project src/Cli -- --file : лаба 5, сховище у файлі
+- dotnet run --project src/Cli -- domain : лаба 4, доменна модель
+- dotnet run --project src/Cli -- env : лаба 2, інформація про середовище
+- dotnet run --project src/Cli -- data/sample.csv : лаба 3, імпорт
