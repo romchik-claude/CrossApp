@@ -4,15 +4,15 @@ namespace Core.Domain;
 
 public sealed class Order
 {
-    private readonly List<OrderLine> _lines = [];
+    private readonly List<OrderLine> _lines = []; //приватне поле.
 
     public string Id { get; }
     public string CustomerId { get; }
-    public bool IsConfirmed { get; private set; }
+    public bool IsConfirmed { get; private set; } //читання ззовні, запис тільки всередині класу
     public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
     public decimal Total => _lines.Sum(l => l.Total);
 
-    private Order(string id, string customerId)
+    private Order(string id, string customerId) //приватний конструктор
     {
         Id = id;
         CustomerId = customerId;
@@ -48,7 +48,7 @@ public sealed class Order
             throw new InvalidOperationException(
                 $"Не можна підтвердити порожнє замовлення {Id}: додайте хоча б один рядок");
 
-        IsConfirmed = true;
+        IsConfirmed = true; //false
     }
 
     // Мапінг у формат тижня 3 і назад; знадобиться сховищу тижня 5.

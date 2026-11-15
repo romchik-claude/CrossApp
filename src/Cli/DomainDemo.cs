@@ -15,8 +15,8 @@ internal static class DomainDemo
         order.Confirm();
         Console.WriteLine(order);
 
-        OrderDto dto = order.ToDto();
-        Order restored = Order.FromDto(dto);
+        OrderDto dto = order.ToDto(); // мапінг у DTO
+        Order restored = Order.FromDto(dto); // відновлення через DTO
         Console.WriteLine($"Відновлено з DTO: {restored}");
 
         Console.WriteLine();
