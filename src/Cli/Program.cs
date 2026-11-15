@@ -1,33 +1,27 @@
 ﻿using System.Text;
 using Cli;
-using Core;
-using Core.Abstractions;
 using Core.Domain;
 using Core.Services;
-using Core.Storage;
 
 Console.OutputEncoding = Encoding.UTF8;
 
 return args switch
 {
-    []         => RunStore(useFile: false), // лаба 5: пам'ять (за замовчуванням)
-    ["--file"] => RunStore(useFile: true),  // лаба 5: файл data/orders.json
-    ["domain"] => DomainDemo.Run(),         // лаба 4
-    ["env"]    => EnvironmentDemo.Run(),    // лаба 2
-    [var path] => ImportDemo.Run(path),     // лаба 3
+    [] or ["--file"] or ["--cache"] or ["--file", "--cache"] or ["--cache", "--file"]
+        => RunStore(args),
+    ["domain"] => DomainDemo.Run(),
+    ["env"]    => EnvironmentDemo.Run(),
+    [var path] => ImportDemo.Run(path),
     _          => Usage()
 };
 
-static int RunStore(bool useFile)
+static int RunStore(string[] args)
 {
-    // Composition root: єдине місце, де створюються конкретні класи.
-    string dataPath = Path.Combine(AppContext.BaseDirectory, "data", "orders.json");
-    IOrderStore store = useFile
-        ? new FileOrderStore(dataPath)
-        : new InMemoryOrderStore(SampleData.Orders());
-    var service = new OrderService(store);
+    // Вибір сховища повністю у фабриці: Program.cs про класи нічого не знає.
+    StoreFactory.Options opts = StoreFactory.Create(args);
+    var service = new OrderService(opts.Store);
 
-    Console.WriteLine($"Сховище: {store.GetType().Name}");
+    Console.WriteLine($"Сховище: {opts.Label}");
 
     Order created = service.CreateOrder("C-003");
     service.AddLine(created.Id, "P-006", "Йогурт полуничний 250г", 32.50m, 2);
@@ -41,11 +35,24 @@ static int RunStore(bool useFile)
     Console.WriteLine($"Знайдено за id (нижній регістр): {service.Find(created.Id.ToLowerInvariant())}");
 
     Console.WriteLine();
+    Console.WriteLine("=== Пошук за умовою ===");
+    PrintFound("клієнт C-001", service.Find(o => o.CustomerId == "C-001"));
+    PrintFound("підтверджені", service.Find(o => o.IsConfirmed));
+    PrintFound("сума понад 150 грн", service.Find(o => o.Total > 150m));
+
+    Console.WriteLine();
     Console.WriteLine("=== Сценарій відмов ===");
     TryDo("дубль id", () => service.Register(created));
     TryDo("підтвердити неіснуючий id", () => service.Confirm("NO-SUCH"));
     TryDo("додати рядок до підтвердженого", () => service.AddLine(created.Id, "P-008", "Хліб", 22m, 1));
     return 0;
+}
+
+static void PrintFound(string title, IReadOnlyList<Order> found)
+{
+    Console.WriteLine($"{title}: знайдено {found.Count}");
+    foreach (Order o in found)
+        Console.WriteLine($"  {o}");
 }
 
 static void TryDo(string title, Action action)
@@ -63,6 +70,6 @@ static void TryDo(string title, Action action)
 
 static int Usage()
 {
-    Console.WriteLine("Використання: Cli [--file | domain | env | <файл.csv | файл.json | mixed.csv>]");
+    Console.WriteLine("Використання: Cli [--file] [--cache] | domain | env | <файл.csv | файл.json | mixed.csv>");
     return 1;
 }

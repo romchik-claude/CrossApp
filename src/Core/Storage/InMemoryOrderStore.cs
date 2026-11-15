@@ -1,4 +1,4 @@
-﻿    using Core.Abstractions;
+﻿using Core.Abstractions;
 using Core.Domain;
 
 namespace Core.Storage;
@@ -11,6 +11,12 @@ public sealed class InMemoryOrderStore(IEnumerable<Order>? seed = null) : IOrder
     public IReadOnlyList<Order> List() => _items.Values.ToList();
 
     public Order? GetById(string id) => _items.GetValueOrDefault(id);
+
+    public IReadOnlyList<Order> Find(Func<Order, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        return _items.Values.Where(predicate).ToList();
+    }
 
     public void Update(Order order)
     {

@@ -1,4 +1,4 @@
-﻿    using System.Text.Json;
+﻿using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
@@ -44,6 +44,13 @@ public sealed class FileOrderStore(string path) : IOrderStore
     {
         EnsureLoaded();
         return _cache.GetValueOrDefault(id);
+    }
+
+    public IReadOnlyList<Order> Find(Func<Order, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        EnsureLoaded();
+        return _cache.Values.Where(predicate).ToList();
     }
 
     public void Add(Order order)

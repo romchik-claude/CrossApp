@@ -35,4 +35,7 @@ public sealed class OrderService(IOrderStore store)
     public IReadOnlyList<Order> All() => _store.List();
 
     public Order? Find(string id) => _store.GetById(id);
+
+    // Пошук за умовою: сервіс передає предикат сховищу, а сам не фільтрує.
+    public IReadOnlyList<Order> Find(Func<Order, bool> predicate) => _store.Find(predicate);
 }
