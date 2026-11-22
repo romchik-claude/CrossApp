@@ -1,5 +1,6 @@
 ﻿using Core.Abstractions;
 using Core.Domain;
+using Core.Events;
 
 namespace Core.Services;
 
@@ -7,35 +8,49 @@ public sealed class OrderService(IOrderStore store)
 {
     private readonly IOrderStore _store = store ?? throw new ArgumentNullException(nameof(store));
 
+    // Подія: сповіщає підписників після успішної зміни стану.
+    public event EventHandler<OrderChangedEventArgs>? Changed;
+
+    private void OnChanged(Order order, OrderChangeKind kind) =>
+        Changed?.Invoke(this, new OrderChangedEventArgs(order.Id, kind, order.Lines.Count, order.Total));
+
     public Order CreateOrder(string customerId)
     {
         var order = Order.Create(Guid.NewGuid().ToString("N")[..8], customerId);
-        _store.Add(order); // правила замовлення вже перевірив Order.Create
+        _store.Add(order);
+        OnChanged(order, OrderChangeKind.OrderCreated);
         return order;
     }
 
-    public void Register(Order order) => _store.Add(order);
+    public void Register(Order order)
+    {
+        _store.Add(order);
+        OnChanged(order, OrderChangeKind.OrderCreated);
+    }
 
     public void AddLine(string orderId, string productId, string name, decimal price, int quantity)
     {
-        Order order = _store.GetById(orderId)
-            ?? throw new InvalidOperationException($"Немає замовлення з id={orderId}.");
-        order.AddLine(productId, name, price, quantity); // правила в Order
+        Order order = Get(orderId);
+        order.AddLine(productId, name, price, quantity); // виняток тут означає, що події не буде
         _store.Update(order);
+        OnChanged(order, OrderChangeKind.LineAdded);
     }
 
     public void Confirm(string orderId)
     {
-        Order order = _store.GetById(orderId)
-            ?? throw new InvalidOperationException($"Немає замовлення з id={orderId}.");
-        order.Confirm(); // правила в Order
+        Order order = Get(orderId);
+        order.Confirm();                                 // виняток тут означає, що події не буде
         _store.Update(order);
+        OnChanged(order, OrderChangeKind.OrderConfirmed);
     }
 
     public IReadOnlyList<Order> All() => _store.List();
 
     public Order? Find(string id) => _store.GetById(id);
 
-    // Пошук за умовою: сервіс передає предикат сховищу, а сам не фільтрує.
+    // Пошук за умовою: предикат передає викликач (делегат Func).
     public IReadOnlyList<Order> Find(Func<Order, bool> predicate) => _store.Find(predicate);
+
+    private Order Get(string orderId) =>
+        _store.GetById(orderId) ?? throw new InvalidOperationException($"Немає замовлення з id={orderId}.");
 }

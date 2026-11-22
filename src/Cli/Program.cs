@@ -9,6 +9,7 @@ return args switch
 {
     [] or ["--file"] or ["--cache"] or ["--file", "--cache"] or ["--cache", "--file"]
         => RunStore(args),
+    ["events"] => EventsDemo.Run(),
     ["domain"] => DomainDemo.Run(),
     ["env"]    => EnvironmentDemo.Run(),
     [var path] => ImportDemo.Run(path),
@@ -17,7 +18,6 @@ return args switch
 
 static int RunStore(string[] args)
 {
-    // Вибір сховища повністю у фабриці: Program.cs про класи нічого не знає.
     StoreFactory.Options opts = StoreFactory.Create(args);
     var service = new OrderService(opts.Store);
 
@@ -70,6 +70,6 @@ static void TryDo(string title, Action action)
 
 static int Usage()
 {
-    Console.WriteLine("Використання: Cli [--file] [--cache] | domain | env | <файл.csv | файл.json | mixed.csv>");
+    Console.WriteLine("Використання: Cli [--file] [--cache] | events | domain | env | <файл.csv | файл.json | mixed.csv>");
     return 1;
 }

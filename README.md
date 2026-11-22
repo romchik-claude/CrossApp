@@ -90,3 +90,12 @@ Microsoft.Extensions.DependencyInjection не використовується (
 - CachingOrderStore: декоратор, що кешує читання, записи скидають кеш. Запуск: --cache
 - Пошук за умовою: IOrderStore.Find(Func<Order, bool>), сервіс передає умову сховищу без кешу
 - StoreFactory (Cli): вибір сховища за аргументами, Program.cs не створює класи
+
+## Події (лаба 6)
+
+- Core/Events: OrderChangeKind (OrderCreated, LineAdded, OrderConfirmed) і OrderChangedEventArgs.
+- OrderService.Changed: подія, яка піднімається після успішної зміни. Відмови подій не викликають.
+- Підписники в Cli: журнал (консоль і logs\app.log) і лічильник. Відписка через -=.
+- Пошук за умовою через делегат Func<Order, bool>.
+
+Запуск: dotnet run --project src/Cli -- events
