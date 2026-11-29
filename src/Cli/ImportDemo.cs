@@ -15,6 +15,7 @@ internal static class ImportDemo
 
         string ext = Path.GetExtension(path).ToLowerInvariant();
         string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+        string skippedPath = Path.Combine(AppContext.BaseDirectory, "logs", "skipped.log");
 
         if (name == "mixed")
         {
@@ -22,10 +23,11 @@ internal static class ImportDemo
             return 0;
         }
 
+        // Лямбда Action<string>: кожен пропущений рядок записується у звіт одразу під час імпорту.
         ImportResult<ProductDto>? result = ext switch
         {
             ".json" => ProductJsonImporter.Load(path),
-            ".csv"  => ProductCsvImporter.Load(path),
+            ".csv"  => ProductCsvImporter.Load(path, msg => WriteSkipped(skippedPath, msg)),
             _       => null
         };
 
@@ -37,6 +39,12 @@ internal static class ImportDemo
 
         PrintProducts(result);
         return 0;
+    }
+
+    private static void WriteSkipped(string path, string message)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.AppendAllText(path, message + Environment.NewLine);
     }
 
     private static void PrintProducts(ImportResult<ProductDto> result)

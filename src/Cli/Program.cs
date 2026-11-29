@@ -10,6 +10,7 @@ return args switch
     [] or ["--file"] or ["--cache"] or ["--file", "--cache"] or ["--cache", "--file"]
         => RunStore(args),
     ["events"] => EventsDemo.Run(),
+    ["sinks"]  => SinksDemo.Run(),
     ["domain"] => DomainDemo.Run(),
     ["env"]    => EnvironmentDemo.Run(),
     [var path] => ImportDemo.Run(path),
@@ -70,6 +71,6 @@ static void TryDo(string title, Action action)
 
 static int Usage()
 {
-    Console.WriteLine("Використання: Cli [--file] [--cache] | events | domain | env | <файл.csv | файл.json | mixed.csv>");
+    Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | <файл.csv | файл.json | mixed.csv>");
     return 1;
 }
