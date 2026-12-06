@@ -99,3 +99,7 @@ Microsoft.Extensions.DependencyInjection не використовується (
 - Пошук за умовою через делегат Func<Order, bool>.
 
 Запуск: dotnet run --project src/Cli -- events
+
+## Звіти (лаба 7)
+
+Запит Where, Select, GroupBy будується в момент оголошення, але виконується лише під час перебирання: foreach, ToList або Count. Тому query.Count() до і після додавання ORD-TMP1 дає різні числа: 4 і 5, бо запит бачить поточний стан джерела. ToList фіксує результат у знімку, і подальші зміни джерела його вже не змінюють. Звіти живуть у Core/Reports, повертають DTO (OrderReportLine, GroupSummary) і не знають про консоль.

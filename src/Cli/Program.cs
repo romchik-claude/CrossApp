@@ -13,6 +13,8 @@ return args switch
     ["sinks"]  => SinksDemo.Run(),
     ["domain"] => DomainDemo.Run(),
     ["env"]    => EnvironmentDemo.Run(),
+    _ when args.Any(a => a.StartsWith("report-", StringComparison.Ordinal))
+        => ReportsDemo.Run(args.First(a => a.StartsWith("report-", StringComparison.Ordinal))),
     [var path] => ImportDemo.Run(path),
     _          => Usage()
 };
@@ -71,6 +73,6 @@ static void TryDo(string title, Action action)
 
 static int Usage()
 {
-    Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | <файл.csv | файл.json | mixed.csv>");
+    Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | report-top | report-large | report-customers | report-groups | report-sum | report-empty | report-lazy | <файл>");
     return 1;
 }
