@@ -1,7 +1,9 @@
 ﻿using System.Text;
 using Cli;
+using Core;
 using Core.Domain;
 using Core.Services;
+using Core.Storage;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -13,11 +15,46 @@ return args switch
     ["sinks"]  => SinksDemo.Run(),
     ["domain"] => DomainDemo.Run(),
     ["env"]    => EnvironmentDemo.Run(),
+    ["import", var file] => await ImportCommandAsync(file),
     _ when args.Any(a => a.StartsWith("report-", StringComparison.Ordinal))
         => ReportsDemo.Run(args.First(a => a.StartsWith("report-", StringComparison.Ordinal))),
     [var path] => ImportDemo.Run(path),
     _          => Usage()
 };
+
+static async Task<int> ImportCommandAsync(string path)
+{
+    using var cts = new CancellationTokenSource();
+    ConsoleCancelEventHandler onCancel = (_, e) => { e.Cancel = true; cts.Cancel(); };
+    Console.CancelKeyPress += onCancel;
+    try
+    {
+        // Для демонстрації таймауту: cts.CancelAfter(TimeSpan.FromSeconds(2));
+        var service = new OrderService(new InMemoryOrderStore());
+        int added = await service.ImportAsync(new JsonOrderImporter(), path, cts.Token);
+        Console.WriteLine($"Імпортовано замовлень: {added}");
+        return 0;
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("Імпорт скасовано.");
+        return 2;
+    }
+    catch (DomainException ex)
+    {
+        Console.WriteLine($"Дані відхилено: {ex.Message}");
+        return 1;
+    }
+    catch (FileNotFoundException)
+    {
+        Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
+        return 1;
+    }
+    finally
+    {
+        Console.CancelKeyPress -= onCancel;
+    }
+}
 
 static int RunStore(string[] args)
 {
@@ -73,6 +110,6 @@ static void TryDo(string title, Action action)
 
 static int Usage()
 {
-    Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | report-top | report-large | report-customers | report-groups | report-sum | report-empty | report-lazy | <файл>");
+    Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | import <файл.json> | report-* | <файл>");
     return 1;
 }

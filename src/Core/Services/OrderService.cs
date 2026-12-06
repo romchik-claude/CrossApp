@@ -49,6 +49,26 @@ public sealed class OrderService(IOrderStore store, INotificationSink? sink = nu
         OnChanged(order, OrderChangeKind.OrderConfirmed);
     }
 
+    // Асинхронний імпорт: імпортер передається параметром, скасування через ct.
+    public async Task<int> ImportAsync(IOrderImporter importer, string path, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(importer);
+        ct.ThrowIfCancellationRequested();
+
+        IReadOnlyList<Order> items = await importer.LoadAsync(path, ct);
+        int added = 0;
+        foreach (Order item in items)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_store.GetById(item.Id) is not null)
+                continue; // ідемпотентність: повторний номер не дублюється
+            _store.Add(item);
+            OnChanged(item, OrderChangeKind.OrderCreated);
+            added++;
+        }
+        return added;
+    }
+
     public IReadOnlyList<Order> All() => _store.List();
 
     public Order? Find(string id) => _store.GetById(id);

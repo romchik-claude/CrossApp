@@ -1,0 +1,5 @@
+﻿[
+  { "Id": "ORD-BAD-1", "CustomerId": "C-020", "IsConfirmed": false,
+    "Lines": [ { "ProductId": "P-001", "Name": "Яблука", "Price": 45.5, "Quantity": 1 } ] },
+  { "Id": "", "CustomerId": "C-021", "IsConfirmed": false, "Lines": [] }
+]

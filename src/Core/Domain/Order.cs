@@ -4,15 +4,15 @@ namespace Core.Domain;
 
 public sealed class Order
 {
-    private readonly List<OrderLine> _lines = []; //приватне поле.
+    private readonly List<OrderLine> _lines = [];
 
     public string Id { get; }
     public string CustomerId { get; }
-    public bool IsConfirmed { get; private set; } //читання ззовні, запис тільки всередині класу
+    public bool IsConfirmed { get; private set; }
     public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
     public decimal Total => _lines.Sum(l => l.Total);
 
-    private Order(string id, string customerId) //приватний конструктор
+    private Order(string id, string customerId)
     {
         Id = id;
         CustomerId = customerId;
@@ -32,10 +32,10 @@ public sealed class Order
     public void AddLine(string productId, string name, decimal price, int quantity)
     {
         if (IsConfirmed)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Замовлення {Id} вже підтверджене, рядки додавати не можна");
 
-        // Усі перевірки аргументів у OrderLine.Create; стан змінюється лише після них.
+        // Перевірки аргументів у OrderLine.Create; стан змінюється лише після них.
         OrderLine line = OrderLine.Create(productId, name, price, quantity);
         _lines.Add(line);
     }
@@ -43,15 +43,15 @@ public sealed class Order
     public void Confirm()
     {
         if (IsConfirmed)
-            throw new InvalidOperationException($"Замовлення {Id} вже підтверджене");
+            throw new DomainException($"Замовлення {Id} вже підтверджене");
         if (_lines.Count == 0)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Не можна підтвердити порожнє замовлення {Id}: додайте хоча б один рядок");
 
-        IsConfirmed = true; //false
+        IsConfirmed = true;
     }
 
-    // Мапінг у формат тижня 3 і назад; знадобиться сховищу тижня 5.
+    // Мапінг у формат тижня 3 і назад.
     public OrderDto ToDto() =>
         new(Id, CustomerId, IsConfirmed, _lines.Select(l => l.ToDto()).ToList());
 

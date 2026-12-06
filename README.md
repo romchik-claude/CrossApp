@@ -110,3 +110,11 @@ Microsoft.Extensions.DependencyInjection не використовується (
 - TopBy: власний метод-розширення, який використовують TopOrders і TopCustomers.
 - Синтаксис запитів: ByStatusQuery (from, group, into) поруч із методним ByStatus.
 - Бенчмарк (report-bench): порівняння варіантів з ToList у середині ланцюжка і без нього на 100 000 замовлень.
+
+## Асинхронний імпорт і тести (лаба 8)
+
+- Тести: dotnet test (проєкт tests/Core.Tests, посилається лише на Core).
+- Імпорт замовлень: dotnet run --project src/Cli -- import data\orders-import.json
+- Пошкоджені дані: dotnet run --project src/Cli -- import data\orders-bad.json (показує DomainException з номером запису).
+- Скасування: запустіть імпорт і натисніть Ctrl+C, очікуємо "Імпорт скасовано.".
+- Винятки: DomainException для порушень бізнес-правил, ArgumentException для некоректних аргументів.

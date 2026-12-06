@@ -1,0 +1,6 @@
+﻿[
+  { "Id": "ORD-IMP-1", "CustomerId": "C-010", "IsConfirmed": true,
+    "Lines": [ { "ProductId": "P-001", "Name": "Яблука", "Price": 45.5, "Quantity": 2 } ] },
+  { "Id": "ORD-IMP-2", "CustomerId": "C-011", "IsConfirmed": false,
+    "Lines": [ { "ProductId": "P-002", "Name": "Молоко", "Price": 28.9, "Quantity": 1 } ] }
+]
