@@ -103,3 +103,10 @@ Microsoft.Extensions.DependencyInjection не використовується (
 ## Звіти (лаба 7)
 
 Запит Where, Select, GroupBy будується в момент оголошення, але виконується лише під час перебирання: foreach, ToList або Count. Тому query.Count() до і після додавання ORD-TMP1 дає різні числа: 4 і 5, бо запит бачить поточний стан джерела. ToList фіксує результат у знімку, і подальші зміни джерела його вже не змінюють. Звіти живуть у Core/Reports, повертають DTO (OrderReportLine, GroupSummary) і не знають про консоль.
+
+## Додаткові завдання лаби 7
+
+- Join і GroupJoin: CustomersWithOrders і OrdersWithNames з'єднують замовлення з клієнтами.
+- TopBy: власний метод-розширення, який використовують TopOrders і TopCustomers.
+- Синтаксис запитів: ByStatusQuery (from, group, into) поруч із методним ByStatus.
+- Бенчмарк (report-bench): порівняння варіантів з ToList у середині ланцюжка і без нього на 100 000 замовлень.
