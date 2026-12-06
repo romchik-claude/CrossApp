@@ -17,8 +17,10 @@ public sealed class JsonOrderStreamImporter : IOrderStreamImporter
             FileShare.Read, 4096, useAsync: true);
 
         int i = 0;
-        await foreach (OrderDto dto in JsonSerializer.DeserializeAsyncEnumerable<OrderDto>(
-            stream, Options, ct))
+        IAsyncEnumerable<OrderDto?> dtos = JsonSerializer.DeserializeAsyncEnumerable<OrderDto?>(
+            stream, Options, ct);
+
+        await foreach (OrderDto? dto in dtos)
         {
             i++;
             if (dto is null)
