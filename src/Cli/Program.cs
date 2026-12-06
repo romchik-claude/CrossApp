@@ -16,6 +16,7 @@ return args switch
     ["domain"] => DomainDemo.Run(),
     ["env"]    => EnvironmentDemo.Run(),
     ["import", var file] => await ImportCommandAsync(file),
+    ["stream", var sfile] => await StreamCommandAsync(sfile),
     _ when args.Any(a => a.StartsWith("report-", StringComparison.Ordinal))
         => ReportsDemo.Run(args.First(a => a.StartsWith("report-", StringComparison.Ordinal))),
     [var path] => ImportDemo.Run(path),
@@ -112,4 +113,26 @@ static int Usage()
 {
     Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | import <файл.json> | report-* | <файл>");
     return 1;
+}
+
+static async Task<int> StreamCommandAsync(string path)
+{
+    using var cts = new CancellationTokenSource();
+    try
+    {
+        var service = new OrderService(new InMemoryOrderStore());
+        int added = await service.ImportStreamAsync(new JsonOrderStreamImporter(), path, cts.Token);
+        Console.WriteLine($"Потоково імпортовано замовлень: {added}");
+        return 0;
+    }
+    catch (DomainException ex)
+    {
+        Console.WriteLine($"Дані відхилено: {ex.Message}");
+        return 1;
+    }
+    catch (FileNotFoundException)
+    {
+        Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
+        return 1;
+    }
 }

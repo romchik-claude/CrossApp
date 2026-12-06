@@ -36,7 +36,7 @@ public sealed class OrderService(IOrderStore store, INotificationSink? sink = nu
     public void AddLine(string orderId, string productId, string name, decimal price, int quantity)
     {
         Order order = Get(orderId);
-        order.AddLine(productId, name, price, quantity); // виняток тут означає, що події не буде
+        order.AddLine(productId, name, price, quantity);
         _store.Update(order);
         OnChanged(order, OrderChangeKind.LineAdded);
     }
@@ -44,12 +44,11 @@ public sealed class OrderService(IOrderStore store, INotificationSink? sink = nu
     public void Confirm(string orderId)
     {
         Order order = Get(orderId);
-        order.Confirm();                                 // виняток тут означає, що події не буде
+        order.Confirm();
         _store.Update(order);
         OnChanged(order, OrderChangeKind.OrderConfirmed);
     }
 
-    // Асинхронний імпорт: імпортер передається параметром, скасування через ct.
     public async Task<int> ImportAsync(IOrderImporter importer, string path, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
@@ -61,7 +60,26 @@ public sealed class OrderService(IOrderStore store, INotificationSink? sink = nu
         {
             ct.ThrowIfCancellationRequested();
             if (_store.GetById(item.Id) is not null)
-                continue; // ідемпотентність: повторний номер не дублюється
+                continue;
+            _store.Add(item);
+            OnChanged(item, OrderChangeKind.OrderCreated);
+            added++;
+        }
+        return added;
+    }
+
+    // Потоковий імпорт: замовлення читаються по одному, події піднімаються для кожного доданого.
+    public async Task<int> ImportStreamAsync(IOrderStreamImporter importer, string path,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(importer);
+        ct.ThrowIfCancellationRequested();
+
+        int added = 0;
+        await foreach (Order item in importer.StreamAsync(path).WithCancellation(ct))
+        {
+            if (_store.GetById(item.Id) is not null)
+                continue;
             _store.Add(item);
             OnChanged(item, OrderChangeKind.OrderCreated);
             added++;
@@ -73,7 +91,6 @@ public sealed class OrderService(IOrderStore store, INotificationSink? sink = nu
 
     public Order? Find(string id) => _store.GetById(id);
 
-    // Пошук за умовою: предикат передає викликач (делегат Func).
     public IReadOnlyList<Order> Find(Func<Order, bool> predicate) => _store.Find(predicate);
 
     private Order Get(string orderId) =>
