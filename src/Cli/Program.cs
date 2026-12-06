@@ -32,7 +32,7 @@ static async Task<int> ImportCommandAsync(string path)
     {
         // Для демонстрації таймауту: cts.CancelAfter(TimeSpan.FromSeconds(2));
         var service = new OrderService(new InMemoryOrderStore());
-        int added = await service.ImportAsync(new JsonOrderImporter(), path, cts.Token);
+        int added = await service.ImportAsync(new JsonOrderImporter(), path, cts.Token, new ConsolePercent());
         Console.WriteLine($"Імпортовано замовлень: {added}");
         return 0;
     }

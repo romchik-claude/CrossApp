@@ -49,26 +49,30 @@ public sealed class OrderService(IOrderStore store, INotificationSink? sink = nu
         OnChanged(order, OrderChangeKind.OrderConfirmed);
     }
 
-    public async Task<int> ImportAsync(IOrderImporter importer, string path, CancellationToken ct = default)
+    // Імпорт з відсотками: progress отримує 0..100 після кожного замовлення.
+    public async Task<int> ImportAsync(IOrderImporter importer, string path,
+        CancellationToken ct = default, IProgress<int>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(importer);
         ct.ThrowIfCancellationRequested();
 
         IReadOnlyList<Order> items = await importer.LoadAsync(path, ct);
         int added = 0;
-        foreach (Order item in items)
+        for (int i = 0; i < items.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            if (_store.GetById(item.Id) is not null)
-                continue;
-            _store.Add(item);
-            OnChanged(item, OrderChangeKind.OrderCreated);
-            added++;
+            Order item = items[i];
+            if (_store.GetById(item.Id) is null)
+            {
+                _store.Add(item);
+                OnChanged(item, OrderChangeKind.OrderCreated);
+                added++;
+            }
+            progress?.Report((i + 1) * 100 / items.Count);
         }
         return added;
     }
 
-    // Потоковий імпорт: замовлення читаються по одному, події піднімаються для кожного доданого.
     public async Task<int> ImportStreamAsync(IOrderStreamImporter importer, string path,
         CancellationToken ct = default)
     {
