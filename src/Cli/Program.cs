@@ -1,65 +1,74 @@
 ﻿using System.Text;
 using Cli;
 using Core;
+using Core.Configuration;
 using Core.Domain;
 using Core.Services;
 using Core.Storage;
+using Microsoft.Extensions.Configuration;
 
 Console.OutputEncoding = Encoding.UTF8;
+
+IConfiguration config = ConfigLoader.Build();
+AppOptions app = ConfigLoader.LoadOptions(config);
 
 return args switch
 {
     [] or ["--file"] or ["--cache"] or ["--file", "--cache"] or ["--cache", "--file"]
-        => RunStore(args),
-    ["events"] => EventsDemo.Run(),
-    ["sinks"]  => SinksDemo.Run(),
-    ["domain"] => DomainDemo.Run(),
-    ["env"]    => EnvironmentDemo.Run(),
-    ["import", var file] => await ImportCommandAsync(file),
+        => RunStoreSafe(args, app),
+    ["events"]            => EventsDemo.Run(),
+    ["sinks"]             => SinksDemo.Run(),
+    ["domain"]            => DomainDemo.Run(),
+    ["env"]               => EnvironmentDemo.Run(),
+    ["config"]            => ConfigCommand(config, app),
+    ["export"]            => ExportCommand(app),
+    ["import", var file]  => await ImportCommandAsync(file),
     ["stream", var sfile] => await StreamCommandAsync(sfile),
     _ when args.Any(a => a.StartsWith("report-", StringComparison.Ordinal))
         => ReportsDemo.Run(args.First(a => a.StartsWith("report-", StringComparison.Ordinal))),
-    [var path] => ImportDemo.Run(path),
-    _          => Usage()
+    [var path]            => ImportDemo.Run(path),
+    _                     => Usage()
 };
 
-static async Task<int> ImportCommandAsync(string path)
+static int ConfigCommand(IConfiguration config, AppOptions app)
 {
-    using var cts = new CancellationTokenSource();
-    ConsoleCancelEventHandler onCancel = (_, e) => { e.Cancel = true; cts.Cancel(); };
-    Console.CancelKeyPress += onCancel;
+    Console.WriteLine($"Профіль (EnvironmentName): {app.EnvironmentName}");
+    Console.WriteLine($"Файл даних : {app.Storage.ResolveFullPath(AppContext.BaseDirectory)}");
+    Console.WriteLine($"Мінімальний рівень логу: {app.Logging.MinimumLevel}");
+    Console.WriteLine($"Валюта: {app.Orders.Currency}");
+    string? apiKey = config["Integration:ApiKey"];
+    Console.WriteLine(apiKey is null ? "ApiKey: не заданий" : "ApiKey: присутній");
+    return 0;
+}
+
+static int ExportCommand(AppOptions app)
+{
+    string path = app.Storage.ResolveFullPath(AppContext.BaseDirectory);
+    var store = new FileOrderStore(path);
+    IReadOnlyList<Order> collection = SampleData.Orders().ToList();
+    store.SaveAll(collection);
+    Console.WriteLine($"Файл даних : {path}");
+    Console.WriteLine($"Експортовано записів: {collection.Count}.");
+    return 0;
+}
+
+static int RunStoreSafe(string[] args, AppOptions app)
+{
     try
     {
-        // Для демонстрації таймауту: cts.CancelAfter(TimeSpan.FromSeconds(2));
-        var service = new OrderService(new InMemoryOrderStore());
-        int added = await service.ImportAsync(new JsonOrderImporter(), path, cts.Token, new ConsolePercent());
-        Console.WriteLine($"Імпортовано замовлень: {added}");
-        return 0;
-    }
-    catch (OperationCanceledException)
-    {
-        Console.WriteLine("Імпорт скасовано.");
-        return 2;
+        return RunStore(args, app);
     }
     catch (DomainException ex)
     {
         Console.WriteLine($"Дані відхилено: {ex.Message}");
         return 1;
     }
-    catch (FileNotFoundException)
-    {
-        Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
-        return 1;
-    }
-    finally
-    {
-        Console.CancelKeyPress -= onCancel;
-    }
 }
 
-static int RunStore(string[] args)
+static int RunStore(string[] args, AppOptions app)
 {
-    StoreFactory.Options opts = StoreFactory.Create(args);
+    string dataPath = app.Storage.ResolveFullPath(AppContext.BaseDirectory);
+    StoreFactory.Options opts = StoreFactory.Create(args, dataPath);
     var service = new OrderService(opts.Store);
 
     Console.WriteLine($"Сховище: {opts.Label}");
@@ -109,10 +118,38 @@ static void TryDo(string title, Action action)
     }
 }
 
-static int Usage()
+static async Task<int> ImportCommandAsync(string path)
 {
-    Console.WriteLine("Використання: Cli [--file] [--cache] | events | sinks | domain | env | import <файл.json> | report-* | <файл>");
-    return 1;
+    using var cts = new CancellationTokenSource();
+    ConsoleCancelEventHandler onCancel = (_, e) => { e.Cancel = true; cts.Cancel(); };
+    Console.CancelKeyPress += onCancel;
+    try
+    {
+        // Для демонстрації таймауту: cts.CancelAfter(TimeSpan.FromSeconds(2));
+        var service = new OrderService(new InMemoryOrderStore());
+        int added = await service.ImportAsync(new JsonOrderImporter(), path, cts.Token, new ConsolePercent());
+        Console.WriteLine($"Імпортовано замовлень: {added}");
+        return 0;
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("Імпорт скасовано.");
+        return 2;
+    }
+    catch (DomainException ex)
+    {
+        Console.WriteLine($"Дані відхилено: {ex.Message}");
+        return 1;
+    }
+    catch (FileNotFoundException)
+    {
+        Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
+        return 1;
+    }
+    finally
+    {
+        Console.CancelKeyPress -= onCancel;
+    }
 }
 
 static async Task<int> StreamCommandAsync(string path)
@@ -135,4 +172,10 @@ static async Task<int> StreamCommandAsync(string path)
         Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
         return 1;
     }
+}
+
+static int Usage()
+{
+    Console.WriteLine("Використання: Cli [--file] [--cache] | config | export | events | sinks | domain | env | import <файл> | stream <файл> | report-* | <файл>");
+    return 1;
 }

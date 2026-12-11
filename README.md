@@ -118,3 +118,21 @@ Microsoft.Extensions.DependencyInjection не використовується (
 - Пошкоджені дані: dotnet run --project src/Cli -- import data\orders-bad.json (показує DomainException з номером запису).
 - Скасування: запустіть імпорт і натисніть Ctrl+C, очікуємо "Імпорт скасовано.".
 - Винятки: DomainException для порушень бізнес-правил, ArgumentException для некоректних аргументів.
+
+## Конфігурація (лаба 9)
+
+Профілі: Development (за замовчуванням, рівень логу Debug) і Production (рівень Warning). Профіль задається змінною CROSSAPP_ENVIRONMENT.
+
+| Ключ | Змінна середовища | За замовчуванням |
+|---|---|---|
+| Storage:DataPath | CROSSAPP_Storage__DataPath | data |
+| Storage:FileName | CROSSAPP_Storage__FileName | orders.json |
+| Orders:Currency | CROSSAPP_Orders__Currency | UAH |
+| Logging:MinimumLevel | CROSSAPP_Logging__MinimumLevel | Information |
+| Integration:ApiKey | CROSSAPP_Integration__ApiKey (або user-secrets) | не задано |
+| CROSSAPP_DATA_PATH | (проста змінна, перекриває Storage:DataPath) | |
+
+PowerShell: $env:CROSSAPP_DATA_PATH = "C:\Temp\data"
+bash: CROSSAPP_DATA_PATH=/tmp/data dotnet run --project src/Cli -- export
+
+Команди: config (показати налаштування), export (записати колекцію в JSON), import, stream, report-*.
