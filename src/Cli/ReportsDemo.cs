@@ -26,7 +26,7 @@ internal static class ReportsDemo
         switch (command)
         {
             case "report-top":
-                Print(ReportService.TopOrders(items, 5));
+                Print(ReportService.TopOrders(items, 3));
                 break;
             case "report-large":
                 Print(ReportService.LargeOrders(items, 150m));
