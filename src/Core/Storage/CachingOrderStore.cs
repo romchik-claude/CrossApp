@@ -42,6 +42,13 @@ public sealed class CachingOrderStore(IOrderStore inner) : IOrderStore
         return _inner.Find(predicate);
     }
 
+    public bool Remove(string id)
+    {
+        bool removed = _inner.Remove(id);
+        Invalidate();
+        return removed;
+    }
+
     public void Add(Order order)
     {
         _inner.Add(order);
@@ -61,3 +68,4 @@ public sealed class CachingOrderStore(IOrderStore inner) : IOrderStore
         _byId.Clear();
     }
 }
+

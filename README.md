@@ -136,3 +136,21 @@ PowerShell: $env:CROSSAPP_DATA_PATH = "C:\Temp\data"
 bash: CROSSAPP_DATA_PATH=/tmp/data dotnet run --project src/Cli -- export
 
 Команди: config (показати налаштування), export (записати колекцію в JSON), import, stream, report-*.
+
+## Web API (лаба 10)
+
+Запуск (порт фіксований, Development за замовчуванням):
+
+    dotnet run --project src/Api --urls http://localhost:5080
+
+Документація: http://localhost:5080/scalar/v1 (документ: /openapi/v1.json). У Production ці адреси недоступні.
+
+Приклади (PowerShell, curl.exe):
+
+    curl.exe -i -X POST http://localhost:5080/api/orders -H "Content-Type: application/json" -d "@order.json"
+    curl.exe -i http://localhost:5080/api/orders/{id}
+    curl.exe -i http://localhost:5080/api/orders/{id}/total
+    curl.exe -i -X DELETE http://localhost:5080/api/orders/{id}
+
+Маршрути: GET /api/orders, GET /api/orders/{id}, POST /api/orders, PUT /api/orders/{id}, DELETE /api/orders/{id}, GET /api/orders/{id}/total.
+Помилки: 400 з переліком полів (ValidationProblemDetails), 404 для відсутнього запису, 409 для зміни або видалення підтвердженого замовлення.

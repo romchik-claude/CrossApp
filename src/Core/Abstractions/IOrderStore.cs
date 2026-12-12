@@ -2,7 +2,7 @@
 
 namespace Core.Abstractions;
 
-// Контракт сховища замовлень. Сервіс знає лише про цей інтерфейс.
+// Контракт сховища замовлень. Remove потрібен для видалення чернеток.
 public interface IOrderStore
 {
     IReadOnlyList<Order> List();
@@ -10,4 +10,5 @@ public interface IOrderStore
     IReadOnlyList<Order> Find(Func<Order, bool> predicate);
     void Add(Order order);
     void Update(Order order);
+    bool Remove(string id);
 }

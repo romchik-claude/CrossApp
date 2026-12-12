@@ -105,6 +105,15 @@ public sealed class FileOrderStore(string path) : IOrderStore
         Flush();
     }
 
+    public bool Remove(string id)
+    {
+        EnsureLoaded();
+        if (!_cache.Remove(id))
+            return false;
+        Flush();
+        return true;
+    }
+
     public void Update(Order order)
     {
         ArgumentNullException.ThrowIfNull(order);
@@ -115,3 +124,4 @@ public sealed class FileOrderStore(string path) : IOrderStore
         Flush();
     }
 }
+

@@ -8,25 +8,30 @@ public sealed class Order
 
     public string Id { get; }
     public string CustomerId { get; }
+    public DateTimeOffset CreatedAt { get; }
     public bool IsConfirmed { get; private set; }
     public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
     public decimal Total => _lines.Sum(l => l.Total);
 
-    private Order(string id, string customerId)
+    private Order(string id, string customerId, DateTimeOffset createdAt)
     {
         Id = id;
         CustomerId = customerId;
+        CreatedAt = createdAt;
     }
 
-    // Єдиний спосіб створити замовлення: усі перевірки тут.
-    public static Order Create(string id, string customerId)
+    // Новий час створення ставить сервер.
+    public static Order Create(string id, string customerId) =>
+        Restore(id, customerId, DateTimeOffset.UtcNow);
+
+    private static Order Restore(string id, string customerId, DateTimeOffset createdAt)
     {
         if (string.IsNullOrWhiteSpace(id))
             throw new ArgumentException("Номер замовлення обов'язковий", nameof(id));
         if (string.IsNullOrWhiteSpace(customerId))
             throw new ArgumentException("Ідентифікатор клієнта обов'язковий", nameof(customerId));
 
-        return new Order(id.Trim().ToUpperInvariant(), customerId.Trim());
+        return new Order(id.Trim().ToUpperInvariant(), customerId.Trim(), createdAt);
     }
 
     public void AddLine(string productId, string name, decimal price, int quantity)
@@ -35,7 +40,6 @@ public sealed class Order
             throw new DomainException(
                 $"Замовлення {Id} вже підтверджене, рядки додавати не можна");
 
-        // Перевірки аргументів у OrderLine.Create; стан змінюється лише після них.
         OrderLine line = OrderLine.Create(productId, name, price, quantity);
         _lines.Add(line);
     }
@@ -51,17 +55,15 @@ public sealed class Order
         IsConfirmed = true;
     }
 
-    // Мапінг у формат тижня 3 і назад.
     public OrderDto ToDto() =>
-        new(Id, CustomerId, IsConfirmed, _lines.Select(l => l.ToDto()).ToList());
+        new(Id, CustomerId, IsConfirmed, _lines.Select(l => l.ToDto()).ToList(), CreatedAt);
 
-    // Відновлює через Create / AddLine / Confirm, тобто ті самі інваріанти.
     public static Order FromDto(OrderDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
         ArgumentNullException.ThrowIfNull(dto.Lines);
 
-        Order order = Create(dto.Id, dto.CustomerId);
+        Order order = Restore(dto.Id, dto.CustomerId, dto.CreatedAt ?? DateTimeOffset.UtcNow);
         foreach (OrderLineDto l in dto.Lines)
         {
             ArgumentNullException.ThrowIfNull(l);

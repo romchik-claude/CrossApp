@@ -1,0 +1,35 @@
+﻿@base = http://localhost:5080
+@id = ПІДСТАВТЕ_ID
+
+### Створення
+POST {{base}}/api/orders
+Content-Type: application/json
+
+{"customer":"C-001","lines":[{"productId":"P-001","name":"Яблука Голден 1кг","price":45.5,"quantity":2}]}
+
+### Список
+GET {{base}}/api/orders
+
+### Один запис
+GET {{base}}/api/orders/{{id}}
+
+### Сума
+GET {{base}}/api/orders/{{id}}/total
+
+### Оновлення чернетки
+PUT {{base}}/api/orders/{{id}}
+Content-Type: application/json
+
+{"customer":"C-002","lines":[{"productId":"P-002","name":"Молоко","price":28.9,"quantity":3}]}
+
+### Помилка валідації (очікуємо 400)
+POST {{base}}/api/orders
+Content-Type: application/json
+
+{"customer":"","lines":[]}
+
+### Видалення (очікуємо 204, потім GET дає 404)
+DELETE {{base}}/api/orders/{{id}}
+
+### Після видалення (очікуємо 404)
+GET {{base}}/api/orders/{{id}}
